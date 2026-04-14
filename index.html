@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>カロリー計算ツール</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Noto+Sans+JP:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0d0d0f;
+    --surface: #16161a;
+    --border: #2a2a32;
+    --accent: #e8ff47;
+    --accent2: #ff6b35;
+    --text: #f0f0f0;
+    --muted: #666;
+    --green: #4ade80;
+    --red: #f87171;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif;
+    min-height: 100vh;
+    padding: 24px 16px 60px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.8rem, 6vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  header p {
+    color: var(--muted);
+    font-size: 0.8rem;
+    margin-top: 6px;
+    font-weight: 300;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+    max-width: 500px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  input, select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 0.9rem;
+    padding: 10px 12px;
+    width: 100%;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .gender-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .gender-btn {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 0.85rem;
+    padding: 10px;
+    text-align: center;
+    transition: all 0.2s;
+  }
+
+  .gender-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+    font-weight: 700;
+  }
+
+  .calc-btn {
+    background: var(--accent);
+    border: none;
+    border-radius: 10px;
+    color: #000;
+    cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 14px;
+    width: 100%;
+    max-width: 500px;
+    display: block;
+    margin: 0 auto 20px;
+    transition: transform 0.1s, opacity 0.2s;
+  }
+
+  .calc-btn:active { transform: scale(0.98); opacity: 0.9; }
+
+  /* Results */
+  #results { display: none; max-width: 500px; margin: 0 auto; }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .result-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+  }
+
+  .result-box.highlight {
+    border-color: var(--accent);
+    background: rgba(232, 255, 71, 0.06);
+  }
+
+  .result-box.full { grid-column: 1 / -1; }
+
+  .result-label {
+    font-size: 0.68rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+
+  .result-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .result-value.orange { color: var(--accent2); }
+  .result-value.green { color: var(--green); }
+
+  .result-unit {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Exercise list */
+  .exercise-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .ex-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.85rem;
+  }
+
+  .ex-row:last-child { border-bottom: none; }
+  .ex-name { color: var(--text); }
+  .ex-kcal { font-family: 'Syne', sans-serif; font-weight: 700; color: var(--accent2); }
+
+  /* Goal */
+  .goal-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.85rem;
+  }
+
+  .goal-row:last-child { border-bottom: none; }
+
+  .bar-wrap {
+    background: var(--border);
+    border-radius: 4px;
+    height: 4px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    background: var(--green);
+    border-radius: 4px;
+    height: 100%;
+    transition: width 0.8s ease;
+  }
+
+  .tag {
+    font-size: 0.65rem;
+    padding: 2px 7px;
+    border-radius: 20px;
+    font-weight: 700;
+  }
+
+  .tag-green { background: rgba(74,222,128,0.15); color: var(--green); }
+  .tag-orange { background: rgba(255,107,53,0.15); color: var(--accent2); }
+
+  /* Chart */
+  #goalChart {
+    width: 100%;
+    height: 160px;
+    margin-top: 12px;
+  }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 4px 0 16px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>CALORIE<br>CALC</h1>
+  <p>基礎代謝・消費カロリー・目標期間を一括計算</p>
+</header>
+
+<!-- 入力フォーム -->
+<div class="card">
+  <div class="card-title">基本情報</div>
+  <div style="margin-bottom:12px;">
+    <label style="display:block;margin-bottom:6px;">性別</label>
+    <div class="gender-toggle">
+      <button class="gender-btn active" id="btn-male" onclick="setGender('male')">男性</button>
+      <button class="gender-btn" id="btn-female" onclick="setGender('female')">女性</button>
+    </div>
+  </div>
+  <div class="row">
+    <div class="field">
+      <label>年齢</label>
+      <input type="number" id="age" value="35" min="10" max="99">
+    </div>
+    <div class="field">
+      <label>体重 (kg)</label>
+      <input type="number" id="weight" value="70" min="30" max="200" step="0.1">
+    </div>
+    <div class="field">
+      <label>身長 (cm)</label>
+      <input type="number" id="height" value="170" min="100" max="250">
+    </div>
+    <div class="field">
+      <label>活動レベル</label>
+      <select id="activity">
+        <option value="1.2">座り仕事中心</option>
+        <option value="1.375">軽い運動（週1〜3）</option>
+        <option value="1.55" selected>中程度（週3〜5）</option>
+        <option value="1.725">ハード（週6〜7）</option>
+        <option value="1.9">超ハード</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">目標設定</div>
+  <div class="row">
+    <div class="field">
+      <label>目標体重 (kg)</label>
+      <input type="number" id="target" value="65" min="30" max="200" step="0.1">
+    </div>
+    <div class="field">
+      <label>1日の赤字目標 (kcal)</label>
+      <input type="number" id="deficit" value="400" min="100" max="1200">
+    </div>
+  </div>
+</div>
+
+<button class="calc-btn" onclick="calculate()">計算する</button>
+
+<!-- 結果 -->
+<div id="results">
+
+  <div class="card">
+    <div class="card-title">基礎代謝・消費量</div>
+    <div class="result-grid">
+      <div class="result-box highlight">
+        <div class="result-label">基礎代謝 BMR</div>
+        <div class="result-value" id="r-bmr">—</div>
+        <div class="result-unit">kcal / 日</div>
+      </div>
+      <div class="result-box">
+        <div class="result-label">総消費 TDEE</div>
+        <div class="result-value orange" id="r-tdee">—</div>
+        <div class="result-unit">kcal / 日</div>
+      </div>
+      <div class="result-box full">
+        <div class="result-label">目標摂取カロリー（赤字設定後）</div>
+        <div class="result-value green" id="r-intake">—</div>
+        <div class="result-unit">kcal / 日</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">運動別・消費カロリー（1時間）</div>
+    <div class="exercise-list" id="exercise-list"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">目標達成シミュレーション</div>
+    <div id="goal-rows"></div>
+    <canvas id="goalChart"></canvas>
+  </div>
+
+</div>
+
+<script>
+  let gender = 'male';
+
+  function setGender(g) {
+    gender = g;
+    document.getElementById('btn-male').classList.toggle('active', g === 'male');
+    document.getElementById('btn-female').classList.toggle('active', g === 'female');
+  }
+
+  function calculate() {
+    const age    = +document.getElementById('age').value;
+    const weight = +document.getElementById('weight').value;
+    const height = +document.getElementById('height').value;
+    const act    = +document.getElementById('activity').value;
+    const target = +document.getElementById('target').value;
+    const deficit= +document.getElementById('deficit').value;
+
+    // BMR（ミフリン・セントジョア式）
+    const bmr = gender === 'male'
+      ? 10*weight + 6.25*height - 5*age + 5
+      : 10*weight + 6.25*height - 5*age - 161;
+
+    const tdee   = Math.round(bmr * act);
+    const intake = Math.round(tdee - deficit);
+
+    document.getElementById('r-bmr').textContent   = Math.round(bmr).toLocaleString();
+    document.getElementById('r-tdee').textContent  = tdee.toLocaleString();
+    document.getElementById('r-intake').textContent= intake.toLocaleString();
+
+    // 運動消費（70kg基準 → 体重補正）
+    const ratio = weight / 70;
+    const exercises = [
+      { name: 'ウォーキング（普通）', base: 250 },
+      { name: 'ジョギング（6分/km）', base: 490 },
+      { name: 'サイクリング（中程度）', base: 400 },
+      { name: '水泳（クロール）',      base: 600 },
+      { name: '筋トレ',              base: 300 },
+      { name: 'HIIT',               base: 600 },
+    ];
+    const el = document.getElementById('exercise-list');
+    el.innerHTML = exercises.map(e => `
+      <div class="ex-row">
+        <span class="ex-name">${e.name}</span>
+        <span class="ex-kcal">${Math.round(e.base * ratio)} kcal</span>
+      </div>
+    `).join('');
+
+    // 目標達成シミュレーション
+    const diffKg   = weight - target;
+    const totalKcal = diffKg * 7200;
+    const days1     = Math.round(totalKcal / deficit);
+    const days2     = Math.round(totalKcal / (deficit * 0.6));  // 運動なし
+    const months1   = (days1 / 30).toFixed(1);
+    const months2   = (days2 / 30).toFixed(1);
+
+    const gr = document.getElementById('goal-rows');
+    if (diffKg <= 0) {
+      gr.innerHTML = `<p style="color:var(--green);font-size:0.9rem;padding:8px 0;">
+        目標体重はすでに達成済み or 増量目標です 🎉</p>`;
+    } else {
+      gr.innerHTML = `
+        <div class="goal-row">
+          <div>
+            <div style="font-size:0.85rem;">差分</div>
+            <div style="font-size:0.7rem;color:var(--muted);margin-top:2px;">消費カロリー合計</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-family:'Syne',sans-serif;font-weight:700;">${diffKg.toFixed(1)} kg</div>
+            <div style="font-size:0.75rem;color:var(--muted);">${Math.round(totalKcal).toLocaleString()} kcal</div>
+          </div>
+        </div>
+        <div class="goal-row">
+          <div>
+            <div style="font-size:0.85rem;">赤字${deficit}kcal/日で達成</div>
+          </div>
+          <span class="tag tag-green">約${months1}ヶ月</span>
+        </div>
+        <div class="goal-row">
+          <div>
+            <div style="font-size:0.85rem;">赤字${Math.round(deficit*0.6)}kcal/日（ゆっくり）</div>
+          </div>
+          <span class="tag tag-orange">約${months2}ヶ月</span>
+        </div>
+      `;
+      drawChart(days1, weight, target);
+    }
+
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function drawChart(totalDays, startW, endW) {
+    const canvas = document.getElementById('goalChart');
+    const ctx = canvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.offsetWidth;
+    const h = 160;
+    canvas.width  = w * dpr;
+    canvas.height = h * dpr;
+    ctx.scale(dpr, dpr);
+
+    const pts = 8;
+    const diffKg = startW - endW;
+    const data = Array.from({length: pts}, (_, i) => ({
+      x: i / (pts - 1),
+      y: startW - diffKg * (i / (pts - 1))
+    }));
+
+    const pad = { t: 16, r: 8, b: 24, l: 40 };
+    const cw = w - pad.l - pad.r;
+    const ch = h - pad.t - pad.b;
+    const minY = endW - 1, maxY = startW + 1;
+
+    const px = x => pad.l + x * cw;
+    const py = y => pad.t + ch - ((y - minY) / (maxY - minY)) * ch;
+
+    // Grid
+    ctx.strokeStyle = '#2a2a32';
+    ctx.lineWidth = 1;
+    [0, 0.5, 1].forEach(v => {
+      ctx.beginPath();
+      ctx.moveTo(pad.l, py(minY + v * (maxY - minY)));
+      ctx.lineTo(pad.l + cw, py(minY + v * (maxY - minY)));
+      ctx.stroke();
+    });
+
+    // Fill
+    const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + ch);
+    grad.addColorStop(0, 'rgba(74,222,128,0.3)');
+    grad.addColorStop(1, 'rgba(74,222,128,0)');
+    ctx.beginPath();
+    data.forEach((d, i) => {
+      i === 0 ? ctx.moveTo(px(d.x), py(d.y)) : ctx.lineTo(px(d.x), py(d.y));
+    });
+    ctx.lineTo(px(1), py(minY));
+    ctx.lineTo(px(0), py(minY));
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Line
+    ctx.beginPath();
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth = 2.5;
+    ctx.lineJoin = 'round';
+    data.forEach((d, i) => {
+      i === 0 ? ctx.moveTo(px(d.x), py(d.y)) : ctx.lineTo(px(d.x), py(d.y));
+    });
+    ctx.stroke();
+
+    // Labels
+    ctx.fillStyle = '#666';
+    ctx.font = '10px Noto Sans JP';
+    ctx.textAlign = 'right';
+    ctx.fillText(startW.toFixed(1), pad.l - 4, py(startW) + 4);
+    ctx.fillText(endW.toFixed(1),   pad.l - 4, py(endW)   + 4);
+    ctx.textAlign = 'left';
+    ctx.fillText('開始', px(0) - 4, h - 6);
+    ctx.fillText(`${Math.round(totalDays/30)}ヶ月後`, px(1) - 24, h - 6);
+  }
+</script>
+
+</body>
+</html>
